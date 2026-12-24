@@ -2,50 +2,54 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Tanks at Teatime setup check</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:#0b0b0d;color:#f6f1df;font:18px/1.45 ui-monospace,Menlo,Consolas,monospace;display:grid;place-items:center;padding:24px 18px}
-main{width:100%;max-width:420px}
-h1{font-size:30px;line-height:1.1;margin:0 0 4px}
-p{color:#b9b3a0;margin:0 0 22px}
-ul{list-style:none;margin:0 0 24px;padding:0;border-top:2px solid #4a4a55}
-li{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:2px solid #4a4a55}
-b{color:#ffcb2e;text-align:right}
-b.ok{color:#5fd97c}
-b.bad{color:#ff7a6b}
-a{display:block;background:#ffcb2e;color:#1a1400;text-align:center;font-weight:700;padding:17px;text-decoration:none;box-shadow:0 5px 0 #997a1c}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tanks at Teatime</title>
+<meta name="description" content="Tank battles for 2 to 4 phones. Open the link, share the code and play.">
+<meta name="theme-color" content="#0d4351">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tanks">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tanks at Teatime">
+<meta property="og:description" content="Tank battles for 2 to 4 phones. Open the link, share the code and play.">
+<meta property="og:image" content="https://tanks-at-teatime.jjjsg999.workers.dev/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preload" href="/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main>
-  <h1>Tanks at Teatime</h1>
-  <p>Setup check. Open this page on two phones.</p>
-  <ul>
-    <li>Page <b class="ok">Loaded</b></li>
-    <li>Game server <b id="server">Connecting</b></li>
-    <li>Phones connected <b id="phones">-</b></li>
-    <li>Round trip <b id="delay">-</b></li>
-  </ul>
-  <a href="/mockup/">Play the mock-up</a>
-</main>
-<script>
-const $ = (id) => document.getElementById(id), times = [];
-const set = (id, text, cls) => { $(id).textContent = text; $(id).className = cls || ""; };
-function connect() {
-  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/check");
-  let timer;
-  ws.onopen = () => { set("server", "Connected", "ok"); const ping = () => ws.send("ping:" + performance.now()); ping(); timer = setInterval(ping, 1000); };
-  ws.onmessage = (e) => {
-    const [kind, value] = e.data.split(":");
-    if (kind === "phones") set("phones", value, +value > 1 ? "ok" : "");
-    if (kind === "pong") { times.push(performance.now() - +value); if (times.length > 9) times.shift(); const mid = [...times].sort((a, b) => a - b)[times.length >> 1]; set("delay", Math.round(mid) + " ms", mid < 100 ? "ok" : ""); }
-  };
-  ws.onclose = () => { clearInterval(timer); set("server", "Not connected, retrying", "bad"); set("phones", "-"); setTimeout(connect, 2000); };
-}
-connect();
-</script>
+<div id="app">
+  <main id="home"></main>
+  <main id="profile" hidden></main>
+  <main id="room" hidden></main>
+  <main id="game" hidden>
+    <div id="bar">
+      <button id="pause" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="3" y="2" width="5" height="16"/><rect x="12" y="2" width="5" height="16"/></svg></button>
+      <div id="goal"></div>
+      <button id="mute" aria-label="Sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8c2 2 2 6 0 8M18.500 5c4 4 4 10 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.400"/></svg></button>
+    </div>
+    <div id="chips"></div>
+    <div id="stage"><canvas id="arena"></canvas><div id="msg" aria-live="polite"></div></div>
+    <div id="ctl">
+      <canvas id="mini" width="84" height="84"></canvas>
+      <div id="pad">
+        <div id="cross"><svg viewBox="0 0 150 150" aria-hidden="true">
+          <path data-d="0" d="M52 4h46v46L75 73 52 50z"/><path data-d="1" d="M146 52v46h-46L77 75l23-23z"/><path data-d="2" d="M98 146H52v-46l23-23 23 23z"/><path data-d="3" d="M4 98V52h46l23 23-23 23z"/>
+          <path class="ar" data-d="0" d="M75 16l12 16H63z"/><path class="ar" data-d="1" d="M134 75l-16 12V63z"/><path class="ar" data-d="2" d="M75 134L63 118h24z"/><path class="ar" data-d="3" d="M16 75l16-12v24z"/></svg></div>
+        <div id="ring"><i></i></div>
+      </div>
+      <button id="fire"><span id="fireText">Fire</span></button>
+      <p class="hint" id="hintSteer" hidden></p><p class="hint" id="hintFire" hidden></p>
+    </div>
+  </main>
+  <div id="sheet" role="dialog" aria-modal="true" hidden><div id="card"></div></div>
+  <div id="again" role="status" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</div>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -5,11 +5,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "send_metrics": false,
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] }, // everything else is a plain file
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // dist is made by build.mjs, which runs by itself after npm install.
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "GATES", "class_name": "Gate" }] },
   // SQLite-backed classes are the kind the Workers Free plan allows.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  // Test addresses for branches. They do not inherit bindings, so ROOMS is declared again here.
-  "previews": { "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] } },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Gate"] }],
+  // Test addresses for branches. They do not inherit bindings, so both are declared again here.
+  "previews": { "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "GATES", "class_name": "Gate" }] } },
   "observability": { "enabled": true }
 }

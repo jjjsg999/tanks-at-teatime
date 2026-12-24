@@ -2,14 +2,25 @@
   "name": "tanks-at-teatime",
   "version": "1.0.0",
   "scripts": {
-    "test": "vitest run --passWithNoTests",
-    "dev": "wrangler dev",
-    "check": "wrangler types && tsc --noEmit",
-    "types": "wrangler types"
+    "test": "vitest run",
+    "dev": "node build.mjs && wrangler dev",
+    "check": "wrangler types && tsc --noEmit && tsc -p tsconfig.client.json && tsc -p tsconfig.scripts.json",
+    "types": "wrangler types",
+    "build": "node build.mjs",
+    "prepare": "node build.mjs"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode-generator": "^0.0.16",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
   }
 }
