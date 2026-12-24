@@ -25,7 +25,8 @@ sound.on = saved.sound;
 type Screen = "profile" | "home" | "room" | "game";
 let screen: Screen = "home", link: (Link & { pause?(on: boolean): void }) | null = null, alone = false, code = "", token = "", myId = 0;
 let room: { members: Member[]; host: number; o: Options; phase: Phase } | null = null, match: Match | null = null, view: View | null = null, result: Extract<FromRoom, { k: "end" }> | null = null;
-let tries = 0, retry = 0, wanted = "";
+let tries = 0, retry = 0, wanted = "", /** a room this phone has just opened, waiting for its usual choices */ mineToSet = false;
+const favourites = (): Partial<Options> => ({ mode: saved.mode, big: saved.big, stage: Math.min(saved.furthest, STAGES - 1) });
 const me = () => room?.members.find((m) => m.id === myId);
 const isHost = () => alone || room?.host === myId;
 
@@ -88,10 +89,10 @@ async function host() {
   try {
     const r = await fetch("/api/rooms", { method: "POST" }), b = (await r.json().catch(() => ({ error: "busy" }))) as { code?: string; error?: Why };
     if (!b.code) { toast(reason(b.error ?? "busy"), true); return; }
-    join(b.code);
+    join(b.code); mineToSet = true;
   } catch { toast(T.why.net, true); }
 }
-function join(c: string) { leave(false); code = c; token = ""; tries = 0; alone = false; connect(); }
+function join(c: string) { leave(false); mineToSet = false; code = c; token = ""; tries = 0; alone = false; connect(); }
 function connect() {
   const mine = online(code, {
     open: () => mine.send({ k: "hi", name: saved.name, color: saved.color, ...(token ? { token } : {}) }),
@@ -107,10 +108,9 @@ function connect() {
 }
 function again(on: boolean) { $("again").hidden = !on; if (on) $("again").innerHTML = `<div><b>${T.reconnecting}</b><br>${screen === "game" ? T.holding : ""}</div>`; }
 function playAlone() {
-  leave(false); alone = true; code = "";
+  leave(false); alone = mineToSet = true; code = "";
   link = solo({ open: () => {}, hear, lost: () => {} });
   link.send({ k: "hi", name: saved.name, color: saved.color });
-  link.send({ k: "opt", o: { mode: saved.mode, big: saved.big, stage: Math.min(saved.furthest, STAGES - 1), fill: true } });
 }
 /** Leaves whatever is going on. */
 function leave(goHome = true) {
@@ -127,7 +127,7 @@ function hear(m: FromRoom) {
   if (m.k === "you") { myId = m.id; token = m.token; tries = 0; again(false); if (!alone) seat.set({ code, token }); return; }
   if (m.k === "room") {
     room = { members: m.members, host: m.host, o: m.o, phase: m.phase };
-    if (isHost()) { saved.big = m.o.big; saved.mode = m.o.mode; save(); }
+    if (mineToSet && isHost()) { mineToSet = false; send({ k: "opt", o: favourites() }); return; }
     if (m.phase === "room") { result = null; if (match) { match = null; $("sheet").hidden = true; } roomScreen(); }
     else if (m.phase === "done" && result) resultSheet();
     else if (!match) roomScreen();
@@ -170,8 +170,9 @@ function roomScreen() {
   $("room").onchange = (e) => {
     const { name, value } = e.target as HTMLInputElement;
     if (name === "color") { send({ k: "color", c: Number(value) }); if (!members.some((m) => m.id !== myId && m.color === Number(value))) { saved.color = Number(value); save(); } }
-    if (name === "mode") send({ k: "opt", o: { mode: value as Mode } });
+    if (name === "mode") { saved.mode = value as Mode; save(); send({ k: "opt", o: { mode: saved.mode } }); }
     if (name === "rule") send({ k: "opt", o: { rule: value as Options["rule"] } });
+    if (name === "big") { saved.big = value === "1"; save(); }
     if (name === "big" || name === "fill") send({ k: "opt", o: { [name]: value === "1" } });
     if (name === "stage") send({ k: "opt", o: { stage: Number(value) } });
   };

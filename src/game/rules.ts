@@ -37,6 +37,8 @@ export const DT = 1 / 30;
 export const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 /** Seconds between shots, and shells allowed in the air, by star level. This is what stops rapid tapping from winning. */
 export const RELOAD = [0.6, 0.6, 0.45, 0.45], SHELLS = [1, 1, 2, 2];
+/** When two shells meet in the air, each gun is jolted by up to this many seconds. Without it, two tanks firing nose to nose cancel each other out for ever. */
+export const JOLT = 0.3;
 export const BASE_HP = 3, BASE_SAFE = 6, SPAWN_SHIELD = 2.5, RESPAWN = 2.2, SUDDEN_AT = 150, /** player vs player never runs longer than this */ FINAL_AT = 240, KILLS_TIME = 120, /** longest wait for a deciding kill */ OVERTIME = 60, STAGES = 9;
 export const TANK_SPEED = 5.6;
 
@@ -291,7 +293,7 @@ export function step(g: Game) {
     if (!(t.cpu && g.setup.mode === "coop")) for (const p of g.pups) if (p.t > 0 && Math.abs(p.x - t.x) < 1.6 && Math.abs(p.y - t.y) < 1.6) { p.t = 0; take(g, t, p); }
   }
   for (const s of g.shells) for (let k = 0; k < 3 && !s.dead; k++) fly(g, s, (s.v * DT) / 3);
-  for (const a of g.shells) for (const b of g.shells) if (a.id < b.id && !a.dead && !b.dead && a.side !== b.side && Math.abs(a.x - b.x) < 0.7 && Math.abs(a.y - b.y) < 0.7) { end(g, a); end(g, b); g.ev.push({ k: "ping", x: a.x, y: a.y }); }
+  for (const a of g.shells) for (const b of g.shells) if (a.id < b.id && !a.dead && !b.dead && a.side !== b.side && Math.abs(a.x - b.x) < 0.7 && Math.abs(a.y - b.y) < 0.7) { for (const s of [a, b]) { end(g, s); g.tanks[s.owner].reload += rnd(g, JOLT); } g.ev.push({ k: "ping", x: a.x, y: a.y }); }
   g.shells = g.shells.filter((s) => !s.dead);
   for (const p of g.pups) p.t -= DT;
   g.pups = g.pups.filter((p) => p.t > 0);

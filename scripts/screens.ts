@@ -56,6 +56,9 @@ try {
     // A campaign stage lost by standing still, then tried again.
     await a.click("#soloIt"); await a.waitForSelector("#start"); await pick(a, "mode", "coop"); await wait(100); await a.click("#start"); for (let i = 0; i < 200 && !(await a.isVisible("#rematch")); i++) await wait(1000);
     await snap(a, "20-stage-lost", w, h); check((await a.innerText("#rematch")) === "Try again", "a lost stage offers another try"); await a.click("#rematch"); await wait(500); check(await get(a, "teatime.match.g.wait > 0 && teatime.match.g.setup.stage === 0"), "trying again restarts the same stage at once");
+    // Winning it unlocks the next stage, and the phone remembers after a reload.
+    await wait(3800); await a.evaluate("(() => { const g = teatime.link.core.game; g.pool[2] = 0; for (const t of g.tanks) if (t.side === 2) { t.up = false; t.out = true; } })()"); await a.waitForSelector("#rematch"); await snap(a, "21-stage-cleared", w, h);
+    check((await a.innerText("#rematch")) === "Next stage", "a cleared stage offers the next one"); await a.click("#rematch"); await wait(500); check(await get(a, "teatime.match.g.setup.stage === 1"), "the next stage starts"); await a.reload(); await a.waitForSelector("#soloIt"); await a.click("#soloIt"); await a.waitForSelector("input[name=stage]"); check(await get(a, "!document.querySelector('input[name=stage][value=\"1\"]').disabled && document.querySelector('input[name=stage][value=\"2\"]').disabled"), "the phone remembers the furthest stage");
     await c1.close(); await c2.close();
   }
 } finally { await browser.close(); server.stop(); }

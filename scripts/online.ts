@@ -12,7 +12,7 @@ try {
     for (const lag of [0, 150]) for (const rule of ["bases", "last", "kills"] as Rule[]) for (const mode of ["ffa", "duo"] as Mode[]) for (const people of [2, 3, 4]) jobs.push({ mode, rule, people, lag });
     const jumps: Record<number, number[]> = { 0: [], 150: [] }, one = async (j: (typeof jobs)[number], n: number) => {
       const phones = await party(url, j.people, j.lag); phones[0].options({ mode: j.mode, rule: j.rule, big: n % 2 === 1, fill: n % 4 < 2 }); await wait(300 + j.lag); phones[0].send({ k: "start" });
-      const done = await until(() => phones.every((p) => p.ends.length > 0), 290), e = phones.map((p) => JSON.stringify([p.ends[0]?.win, p.ends[0]?.rows]));
+      const done = await until(() => phones.every((p) => p.ends.length > 0), 330), e = phones.map((p) => JSON.stringify([p.ends[0]?.win, p.ends[0]?.rows]));
       const seen = phones.every((p) => p.ends[0]?.rows.every((r) => { const t = p.match!.g.tanks.find((q) => q.name === r.name && q.color === r.color)!; return t.kills === r.kills && t.deaths === r.deaths; }));
       for (const p of phones) jumps[j.lag].push(...p.jumps);
       check(done && new Set(e).size === 1 && seen, `${j.mode} ${j.rule.padEnd(5)} ${j.people} phones ${String(j.lag).padStart(3)} ms: ${done ? `side ${phones[0].ends[0].win} wins on every phone, scores match` : "did not finish"}`);

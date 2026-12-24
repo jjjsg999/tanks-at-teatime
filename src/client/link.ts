@@ -17,7 +17,7 @@ export function online(code: string, ears: Ears): Link {
   ws.onclose = (e) => { clearTimeout(timer); if (!shut) { shut = true; ears.lost(e.code === 4000 ? (e.reason as Why) : why === "colour" || why === "three" ? "net" : why); } };
   return { send: (m) => late(() => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }), close: () => { shut = true; try { ws.close(); } catch { /* closed */ } }, cut: () => ws.close() };
 }
-export function solo(ears: Ears, demo = false): Link & { pause(on: boolean): void } {
+export function solo(ears: Ears, demo = false): Link & { pause(on: boolean): void; core: RoomCore } {
   let timer = 0, still = false, held = 0, since = 0;
   const now = () => (still ? since : performance.now()) - held;
   const core = new RoomCore({ code: "", solo: true, demo, now, seed: () => crypto.getRandomValues(new Int32Array(1))[0], token: () => "solo" });
@@ -25,7 +25,7 @@ export function solo(ears: Ears, demo = false): Link & { pause(on: boolean): voi
   timer = window.setInterval(() => { if (!still) core.advance(); }, 1000 / 60);
   late(() => ears.open());
   return {
-    send: (m) => late(() => core.receive(line, JSON.stringify(m))), close: () => clearInterval(timer),
+    core, send: (m) => late(() => core.receive(line, JSON.stringify(m))), close: () => clearInterval(timer),
     pause: (on) => { if (on === still) return; if (on) since = performance.now(); else held += performance.now() - since; still = on; },
   };
 }

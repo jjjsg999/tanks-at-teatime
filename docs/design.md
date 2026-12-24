@@ -17,7 +17,7 @@ Where a number is not given here, use the one in the mock-up.
 - Tanks move in four directions. On a turn, the tank lines up with the half-tile grid, favouring the opening.
 - One hit destroys a player tank. It returns after 2.2 seconds with a 2.5-second shield and loses its stars.
 - **Firing is limited so nobody can spam:** one shell in the air, and 0.6 seconds between shots. From two stars, two shells in the air and 0.45 seconds. Holding Fire shoots as fast as allowed, and rapid tapping gains nothing. The server enforces this. The Fire button shows the reload.
-- Opposing shells cancel each other out. Friendly shells never hurt teammates or your own base.
+- Opposing shells cancel each other out, and each gun is jolted by up to 0.3 seconds, so a nose-to-nose stand-off breaks within seconds. Friendly shells never hurt teammates or your own base.
 - A base takes three hits, with a 6-second shield after each.
 - Sudden death at 2:30 in Smash bases: base walls fall and each base is down to its last hit. In Last tank: spare tanks are removed. At 4:00 the match ends and the most kills among those left wins; a tie waits for the next kill.
 - A tie that nobody breaks within a minute goes to the side that lost fewest tanks.
