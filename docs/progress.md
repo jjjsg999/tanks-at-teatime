@@ -76,7 +76,7 @@ Computer players standing in for people, 100 matches for each cell. The three nu
 
 ## Playtest guide
 
-1. Open the test link from the pull request (the comment by Cloudflare, under "Preview") on every phone. Use Safari on iPhone and Chrome on Android.
+1. Open https://claude-m1-m4-tanks-at-teatime.jjjsg999.workers.dev on every phone. It always has the latest version of this branch. Use Safari on iPhone and Chrome on Android.
 2. Type a name and pick a colour. One person taps **Host a game**; the others scan the QR code.
 3. Play these, about 20 minutes in all:
    - Free-for-all, Smash bases, Whole arena
