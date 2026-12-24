@@ -1,0 +1,18 @@
+/goal Build milestones M1, M2, M3 and M4 of Tanks at Teatime, in order, exactly as set out in docs/build-m1-m4.md, following CLAUDE.md and docs/design.md. Read all three files first, then play through public/mockup/index.html, because the owner likes how it feels.
+
+The goal is met only when all of this has been shown in this conversation, from commands run after the last code change:
+1. `npm test` and `npm run check` both exit 0, with the summary lines printed.
+2. For each of M1, M2, M3 and M4, a checklist is printed that repeats every Proof line from docs/build-m1-m4.md with PASS and the measured result beside it. No line is skipped, weakened or marked "not applicable".
+3. The numbers behind the balance proofs are printed: win share for each side, co-op win rate for each stage and team size, shells fired by tapping against holding, messages sent in the ten-minute session, and frames a second.
+4. Screenshots of every screen at 375 x 553 and 393 x 736 were opened and looked at, and any fault seen was fixed.
+5. docs/progress.md lists results by milestone, decisions made, known problems and the playtest guide.
+6. `git status` is clean, the branch is pushed, and one pull request to main is open and marked ready for review, with its address printed.
+
+Rules while working:
+- Commit and push at the end of each milestone, so the owner can play it from the pull request's test link while you continue. Open the pull request as a draft at the end of M1.
+- Do not merge, push to main, deploy, or ask for a Cloudflare token.
+- Do not change a proof to make it pass. If one cannot be met, fix the game. If it truly cannot be tested here, such as feel on a real iPhone, say so under known problems and in the playtest guide.
+- Do not wait for answers. Make the choice that best fits docs/design.md, write it under Decisions, and carry on.
+- Do not start tank types, abilities or cross-country play.
+
+Stop early, with the branch pushed and progress.md up to date, if the same proof still fails after five different attempts.
