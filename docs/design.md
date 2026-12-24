@@ -10,16 +10,17 @@ Where a number is not given here, use the one in the mock-up.
 - **Font:** Lilita One for headings and buttons, Rubik for everything else, both served from the site. Numbers must be easy to tell apart, 2 and 8 above all.
 - **Map view:** Whole arena (13 x 13 tiles, everything on screen) is the default. Follow camera (21 x 21 map, 9 x 9 tiles on screen, with a mini-map) is the other option. The host chooses for the room.
 - **Steering:** D-pad is the default and a floating thumbstick is the other option. Each player chooses their own, and can switch during a match.
-- **Colours:** red, yellow, green, blue, purple, pink. One player per colour in a room. Grey always means CPU.
+- **Colours:** red, yellow, green, blue, purple, pink. One player per colour in a room. Campaign enemies are grey. Computer tanks in player vs player take a spare colour and a teatime name.
 
 ## Rules
 
 - Tanks move in four directions. On a turn, the tank lines up with the half-tile grid, favouring the opening.
 - One hit destroys a player tank. It returns after 2.2 seconds with a 2.5-second shield and loses its stars.
 - **Firing is limited so nobody can spam:** one shell in the air, and 0.6 seconds between shots. From two stars, two shells in the air and 0.45 seconds. Holding Fire shoots as fast as allowed, and rapid tapping gains nothing. The server enforces this. The Fire button shows the reload.
-- Opposing shells cancel each other out. Friendly shells never hurt teammates or your own base.
+- Opposing shells cancel each other out, and each gun is jolted by up to 0.3 seconds, so a nose-to-nose stand-off breaks within seconds. Friendly shells never hurt teammates or your own base.
 - A base takes three hits, with a 6-second shield after each.
-- Sudden death at 2:30 in Smash bases: base walls fall and each base is down to its last hit. In Last tank: spare tanks are removed.
+- Sudden death at 2:30 in Smash bases: base walls fall and each base is down to its last hit. In Last tank: spare tanks are removed. At 4:00 the match ends and the most kills among those left wins; a tie waits for the next kill.
+- A tie that nobody breaks within a minute goes to the side that lost fewest tanks.
 
 | Tile | Tanks | Shells |
 | --- | --- | --- |

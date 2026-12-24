@@ -5,7 +5,7 @@ A top-down tank battle for 2 to 4 phones held upright, played in the browser and
 ## Read first
 
 - `docs/design.md`: rules, modes, screens and numbers. It wins over the mock-up when they differ.
-- `docs/build-m1-m4.md`: what to build, in order, and the proof each milestone needs.
+- `docs/build-m1-m4.md`: what M1 to M4 had to deliver. Done; see `docs/progress.md` for results, decisions and known problems.
 - `public/mockup/index.html`: the playable mock-up the owner tried and liked. Its feel, Arcade look, maps and tuning are the reference. It opens in Arcade; ignore its other two styles. Its first script holds rules only, with no drawing.
 
 ## Ground rules
@@ -21,6 +21,8 @@ A top-down tank battle for 2 to 4 phones held upright, played in the browser and
 - `npm run dev`: run the site and rooms locally
 - `npm test`: automated tests
 - `npm run check`: type check
+- `npm run build`: makes `dist`, which is what gets deployed. It also runs after `npm install`.
+- `docs/progress.md` lists the longer checks for fairness, online play, screens and speed
 
 ## Working in a cloud session
 
