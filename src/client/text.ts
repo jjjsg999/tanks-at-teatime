@@ -19,7 +19,7 @@ export const T = {
   goals: { bases: ["Break their bases", "Keep yours standing"], base: ["Break their base", "Keep yours standing"], last: ["Last tank wins", "One hit destroys a tank"], kills: "Most kills wins", nextKill: "Next kill wins", left: "Enemy tanks left", sudden: "Sudden death", ends: (t: string) => `Most kills wins in ${t}` },
   go: "Go", backIn: (s: number) => `Back in ${s}`, out: "Out", watching: "Watching the rest", suddenWalls: "Base walls are down", suddenSpares: "No spare tanks left", spares: "Spares", base: "Base", outTag: "out", fire: "Fire",
   upright: "Turn your phone upright to play",
-  hintSteer: "Slide your thumb to steer", hintFire: "Hold to shoot",
+  hintSteer: "Slide your thumb to steer", hintFire: "Hold Fire to shoot",
   paused: "Settings", resume: "Back to the game", leave: "Leave", soloPaused: "Paused",
   youWin: "You win", teamWins: "Your team wins", rivalsWin: "Rivals win", wins: (n: string) => `${n} wins`, cleared: "Stage cleared", lost: "Stage lost", campaign: "Campaign cleared",
   player: "Player", kills: "Kills", tanksLost: "Tanks lost", again: "Play again", nextStage: "Next stage", retry: "Try again", change: "Change setup", leaveRoom: "Leave room",

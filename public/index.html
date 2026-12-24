@@ -33,7 +33,7 @@
       <button id="mute" aria-label="Sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8c2 2 2 6 0 8M18.500 5c4 4 4 10 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.400"/></svg></button>
     </div>
     <div id="chips"></div>
-    <div id="stage"><canvas id="arena"></canvas><div id="msg" aria-live="polite"></div></div>
+    <div id="stage"><canvas id="arena"></canvas><div id="msg" aria-live="polite"></div><p class="hint" id="hintSteer" hidden></p><p class="hint" id="hintFire" hidden></p></div>
     <div id="ctl">
       <canvas id="mini" width="84" height="84"></canvas>
       <div id="pad">
@@ -43,7 +43,6 @@
         <div id="ring"><i></i></div>
       </div>
       <button id="fire"><span id="fireText">Fire</span></button>
-      <p class="hint" id="hintSteer" hidden></p><p class="hint" id="hintFire" hidden></p>
     </div>
   </main>
   <div id="sheet" role="dialog" aria-modal="true" hidden><div id="card"></div></div>
