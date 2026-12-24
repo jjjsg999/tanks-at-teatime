@@ -20,6 +20,7 @@ Where a number is not given here, use the one in the mock-up.
 - Opposing shells cancel each other out. Friendly shells never hurt teammates or your own base.
 - A base takes three hits, with a 6-second shield after each.
 - Sudden death at 2:30 in Smash bases: base walls fall and each base is down to its last hit. In Last tank: spare tanks are removed. At 4:00 the match ends and the most kills among those left wins; a tie waits for the next kill.
+- A tie that nobody breaks within a minute goes to the side that lost fewest tanks.
 
 | Tile | Tanks | Shells |
 | --- | --- | --- |

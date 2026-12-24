@@ -37,7 +37,7 @@ export const DT = 1 / 30;
 export const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 /** Seconds between shots, and shells allowed in the air, by star level. This is what stops rapid tapping from winning. */
 export const RELOAD = [0.6, 0.6, 0.45, 0.45], SHELLS = [1, 1, 2, 2];
-export const BASE_HP = 3, BASE_SAFE = 6, SPAWN_SHIELD = 2.5, RESPAWN = 2.2, SUDDEN_AT = 150, /** player vs player never runs longer than this */ FINAL_AT = 240, KILLS_TIME = 120, STAGES = 9;
+export const BASE_HP = 3, BASE_SAFE = 6, SPAWN_SHIELD = 2.5, RESPAWN = 2.2, SUDDEN_AT = 150, /** player vs player never runs longer than this */ FINAL_AT = 240, KILLS_TIME = 120, /** longest wait for a deciding kill */ OVERTIME = 60, STAGES = 9;
 export const TANK_SPEED = 5.6;
 
 /** How sharp the computer is. lag and reload are [longest, shortest] in seconds; raid is how often it goes for a base. */
@@ -338,6 +338,11 @@ function judge(g: Game) {
   }
   const left = before.filter((s) => g.gone[s] === undefined), best = (list: number[]) => list.map((s) => ({ s, v: g.score[s] + rnd(g, 0.5) })).sort((a, b) => b.v - a.v)[0].s;
   if (left.length <= 1) { g.over = { win: left[0] ?? best(before) }; return; }
-  if (g.limit && g.t >= g.limit) { const o = [...left].sort((a, b) => g.score[b] - g.score[a]); if (g.score[o[0]] > g.score[o[1]]) g.over = { win: o[0] }; }
+  if (g.limit && g.t >= g.limit) { const o = [...left].sort((a, b) => g.score[b] - g.score[a]); if (g.score[o[0]] > g.score[o[1]]) g.over = { win: o[0] };
+    else if (g.t >= g.limit + OVERTIME) { // still level: fewest tanks lost, then luck
+      const lost = (s: number) => g.tanks.reduce((n, t) => n + (t.side === s ? t.deaths : 0), 0) + rnd(g, 0.5);
+      g.over = { win: o.filter((s) => g.score[s] === g.score[o[0]]).map((s) => ({ s, v: lost(s) })).sort((a, b) => a.v - b.v)[0].s };
+    }
+  }
 }
 export const hiddenAt = (g: Game, x: number, y: number) => g.cell[Math.min(g.N - 1, Math.floor(y + 1)) * g.N + Math.min(g.N - 1, Math.floor(x + 1))] === TREES;

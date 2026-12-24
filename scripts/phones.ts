@@ -8,7 +8,7 @@ export class Phone {
   ws!: WebSocket; id = 0; token = ""; code = ""; host = 0; phase = "room"; members: { id: number; name: string }[] = []; match: Match | null = null; ends: Extract<FromRoom, { k: "end" }>[] = []; no: string[] = []; sent = 0; snaps = 0; gaps: number[] = []; jumps: number[] = []; closed: string | null = null; matches = 0;
   /** "play" steers like a person, "hold" just holds fire, "still" does nothing. */
   style: "play" | "hold" | "still" = "play"; shots = 0;
-  private timer: ReturnType<typeof setInterval>; private lastSnap = 0; private owed = 0; private then = performance.now(); private want = -1; private wantFor = 0;
+  private timer: ReturnType<typeof setInterval>; private lastSnap = 0; private owed = 0; private then = performance.now(); private brain = -1; private thumb = -1; private slow = 0; private beat = 0; /** taps Fire about five times a second instead of holding it, which sends the most messages */ taps = false;
   constructor(private url: string, public name: string, public color: number, public lag = 0) { this.timer = setInterval(() => this.tick(), 1000 / 60); }
   private late(fn: () => void) { if (this.lag) setTimeout(fn, this.lag / 2); else fn(); }
   join(code: string): Promise<this> {
@@ -42,9 +42,14 @@ export class Phone {
     while (this.owed >= TICK_MS) {
       this.owed -= TICK_MS;
       const m = this.match, t = m.tank, g = m.g;
-      if (this.style === "play" && t.up && g.wait <= 0) { const keep = t.want; think(g, t); /* a thumb changes direction a few times a second, not thirty */ if (t.want !== this.want && this.wantFor < 4) { this.wantFor++; t.want = keep === this.want ? this.want : t.want; } else { this.want = t.want; this.wantFor = 0; } }
-      else if (this.style !== "play") { t.want = -1; t.fire = this.style === "hold"; }
-      m.step(t.want < 0 ? -1 : (t.want - m.side + 4) % 4, t.fire);
+      let fire = this.style === "hold";
+      if (this.style === "play" && t.up && g.wait <= 0) {
+        t.want = this.brain; think(g, t); this.brain = t.want; fire = t.fire;
+        // A thumb takes about a tenth of a second to follow the thought.
+        if (this.brain === this.thumb) this.slow = 0; else if (++this.slow > 2) { this.thumb = this.brain; this.slow = 0; }
+        if (this.taps) fire = this.beat++ % 6 < 3;
+      } else if (this.style !== "play") this.thumb = -1;
+      m.step(this.thumb < 0 ? -1 : (this.thumb - m.side + 4) % 4, fire);
       m.show(TICK_MS / 1000);
     }
   }

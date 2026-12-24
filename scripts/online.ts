@@ -53,10 +53,10 @@ try {
     check(won === 3 && lost >= 1, `three phones cleared stages 1 to 3 in a row, with ${lost} ${lost === 1 ? "loss" : "losses"} and retries on the way`); check(team[0].ends.at(-1)!.stage === 2, "the last stage cleared was stage 3"); for (const p of team) p.leave();
   }
   if (what === "session") {
-    const minutes = Number(process.argv[3] ?? 10), four = await party(url, 4); four[0].options({ rule: "kills", big: true }); await wait(300); const start = four.reduce((s, p) => s + p.sent, 0), t0 = performance.now(); four[0].send({ k: "start" }); let n = 1;
+    const minutes = Number(process.argv[3] ?? 10), four = await party(url, 4); for (const p of four) p.taps = true; four[0].options({ rule: "kills", big: true }); await wait(300); const start = four.reduce((s, p) => s + p.sent, 0), t0 = performance.now(); four[0].send({ k: "start" }); let n = 1;
     while (performance.now() - t0 < minutes * 60000) { await wait(200); if (four[0].ends.length >= n) { n++; await wait(3000); four[0].options({ rule: (["bases", "last", "kills"] as Rule[])[n % 3] }); four[0].send({ k: "start" }); } }
     const sent = four.reduce((s, p) => s + p.sent, 0) - start, secs = (performance.now() - t0) / 1000, per = sent / secs, hours = (100000 * 20) / per / 3600;
-    console.log(`Four phones, ${(secs / 60).toFixed(1)} minutes, ${four[0].matches} matches: ${sent} messages sent, ${per.toFixed(1)} a second in all, ${(per / 4).toFixed(1)} a phone.`); console.log(`The Workers Free plan's 100,000 requests a day, at 20 messages a request, allow about ${hours.toFixed(1)} hours of four-player play a day.`); check(four.every((p) => p.closed === null), "all four stayed connected"); check(hours > 4, "enough for an evening of play"); for (const p of four) p.leave();
+    console.log(`Four phones tapping Fire non-stop, ${(secs / 60).toFixed(1)} minutes, ${four[0].matches} matches: ${sent} messages sent, ${per.toFixed(1)} a second in all, ${(per / 4).toFixed(1)} a phone.`); console.log(`The Workers Free plan's 100,000 requests a day, at 20 messages a request, allow about ${hours.toFixed(1)} hours of four-player play a day.`); check(four.every((p) => p.closed === null), "all four stayed connected"); check(hours > 4, "enough for an evening of play"); for (const p of four) p.leave();
   }
 } finally { server.stop(); }
 await wait(300); console.log(faults.length ? `${faults.length} FAILED` : `All ${what} checks passed`); process.exit(faults.length ? 1 : 0);
