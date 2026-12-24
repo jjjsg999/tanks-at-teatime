@@ -146,6 +146,7 @@ const send = (m: ToRoom) => link?.send(m);
 function about(o: Options) { if (o.mode !== "coop") return o.rule === "hold" ? "" : T.about[o.rule]; const r = stageRule(o.stage); return `${r === "hold" ? T.about.hold : r === "last" ? T.about.coopLast : T.about.siege} ${T.teamSpares}`; }
 function roomScreen() {
   if (!room) return;
+  if ($("toast").textContent === T.connecting) $("toast").hidden = true;
   const { members, o, host: hostId, phase } = room, mine = me(), boss = isHost(), hostName = esc(members.find((m) => m.id === hostId)?.name ?? ""), top = document.querySelector("#room .scroll")?.scrollTop ?? 0;
   const seats = o.mode === "coop" ? 3 : 4, empty = Math.max(0, seats - members.length);
   const person = (m: Member) => `<li class="${m.away ? "away" : ""}"><span data-tank="${m.color}" data-px="30"></span><b>${esc(m.name)}</b><small>${[m.id === myId ? T.you : "", o.mode === "duo" ? (m.team ? T.teamB : T.teamA) : ""].filter(Boolean).join(", ")}</small><em class="${m.ready || m.id === hostId ? "ok" : ""}">${m.away ? T.away : m.id === hostId ? T.hostTag : m.ready ? T.ready : T.notReady}</em></li>`;
@@ -235,7 +236,7 @@ function resultSheet() {
   const { win, rows, side, stage } = result, coop = stageMode(), won = win === side, last = stage === STAGES - 1, boss = isHost();
   const title = coop ? (won ? (last ? T.campaign : T.cleared) : T.lost) : won ? (lastMode === "duo" ? T.teamWins : T.youWin) : lastMode === "duo" ? T.rivalsWin : T.wins(esc(rows.find((r) => r.side === win)?.name ?? ""));
   const go = coop ? (won ? (last ? T.again : T.nextStage) : T.retry) : T.again, hostName = esc(room.members.find((m) => m.id === room!.host)?.name ?? "");
-  $("card").innerHTML = `<h2>${title}</h2><table><tr><th>${T.player}</th><th>${T.kills}</th><th>${T.tanksLost}</th></tr>${rows.map((r: Row) => `<tr><td><s style="background:${PAINT[r.color][0]}"></s>${esc(r.name)}${r.me === myId ? ` <small>${T.you}</small>` : ""}</td><td>${r.kills}</td><td>${r.deaths}</td></tr>`).join("")}</table>
+  $("card").innerHTML = `<h2>${title}</h2><table><tr><th>${T.player}</th><th>${T.kills}</th><th>${T.tanksLost}</th></tr>${rows.map((r: Row) => `<tr><td><s style="background:${PAINT[r.color][0]}"></s>${esc(r.name)}${r.me === myId ? ` <small>${T.you}</small>` : r.cpu ? ` <small>${T.cpu}</small>` : ""}</td><td>${r.kills}</td><td>${r.deaths}</td></tr>`).join("")}</table>
     ${boss ? `<button class="big" id="rematch">${go}</button><div class="row"><button class="alt" id="setup">${T.change}</button><button class="alt" id="quit">${alone ? T.leave : T.leaveRoom}</button></div>` : `<p class="note">${T.waitHost(hostName)}</p><div class="row"><button class="alt" id="quit">${T.leaveRoom}</button></div>`}`;
   $("sheet").hidden = false; controls.release();
   const on = (id: string, fn: () => void) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -248,7 +249,7 @@ function settings() {
   const playing = screen === "game" && !result;
   if (playing && alone) { pausedByMe = true; link?.pause?.(true); }
   $("card").innerHTML = `<h2>${playing && alone ? T.soloPaused : T.paused}</h2><fieldset><legend>${T.steering}</legend>${seg("steering", [["dpad", T.dpad], ["stick", T.stick]], saved.steering)}</fieldset><fieldset><legend>${T.sound}</legend>${seg("sound", [["1", T.on], ["0", T.off]], saved.sound ? "1" : "0")}</fieldset>
-    ${screen === "home" ? `<button class="alt wide" id="who">${T.yourName}, ${T.yourColour.toLowerCase()}</button>` : ""}<button class="big" id="closeSheet">${playing ? T.resume : T.back}</button>${playing ? `<div class="row"><button class="alt" id="quit">${T.leave}</button></div>` : ""}`;
+    ${screen === "home" ? `<button class="alt wide" id="who">${T.changeMe}</button>` : ""}<button class="big" id="closeSheet">${playing ? T.resume : T.back}</button>${playing ? `<div class="row"><button class="alt" id="quit">${T.leave}</button></div>` : ""}`;
   $("sheet").hidden = false; controls.release();
   $("card").onchange = (e) => { const { name, value } = e.target as HTMLInputElement; if (name === "steering") saved.steering = value as Steering; if (name === "sound") sound.on = saved.sound = value === "1"; save(); muteIcon(); layout(); };
   $("closeSheet").onclick = () => { $("sheet").hidden = true; if (pausedByMe) { pausedByMe = false; link?.pause?.(false); } wake(); if (result) resultSheet(); };

@@ -105,7 +105,7 @@ input::placeholder{color:#7fa9b3;font-weight:500}
 #fire{position:absolute;right:20px;top:50%;width:112px;height:112px;margin-top:-56px;border-radius:50%;border:0;background:var(--hot);color:#fff;font:400 26px/1 var(--head);box-shadow:0 7px 0 #99382b;touch-action:none;isolation:isolate}
 #fire::after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(rgba(0,0,0,.42) var(--rl,0turn),transparent 0);pointer-events:none;z-index:-1}
 #fire.on{transform:translateY(6px);box-shadow:0 1px 0 #99382b}
-.hint{position:absolute;top:2px;margin:0;background:#fff;color:var(--bg);font-weight:700;font-size:14px;line-height:1.2;padding:6px 10px;border-radius:10px;pointer-events:none;max-width:46%}
+.hint{position:absolute;top:2px;margin:0;background:#fff;color:var(--bg);font-weight:700;font-size:14px;line-height:1.2;padding:6px 10px;border-radius:10px;pointer-events:none;white-space:nowrap}
 #hintSteer{left:12px}#hintFire{right:12px}
 
 #sheet{position:absolute;inset:0;z-index:5;background:rgba(8,45,55,.84);display:grid;align-items:center;padding:12px;overflow-y:auto}

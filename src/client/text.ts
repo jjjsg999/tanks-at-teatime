@@ -3,7 +3,7 @@ export const NAME = "Tanks at Teatime";
 export const T = {
   tagline: "Tank battles for 2 to 4 phones",
   yourName: "Your name", namePlaceholder: "Up to 10 letters", yourColour: "Your colour", colours: ["Red", "Yellow", "Green", "Blue", "Purple", "Pink"], save: "Save", next: "Next", back: "Back",
-  solo: "Play alone", host: "Host a game", join: "Join", joinLabel: "Join with a code", codePlaceholder: "ABCD", settings: "Settings",
+  solo: "Play alone", host: "Host a game", join: "Join", joinLabel: "Join with a code", codePlaceholder: "ABCD", settings: "Settings", changeMe: "Change name or colour", cpu: "CPU",
   steering: "Steering", dpad: "D-pad", stick: "Thumbstick", sound: "Sound", on: "On", off: "Off",
   room: "Room", scan: "Scan to join, or type the code", you: "you", hostTag: "Host", ready: "Ready", notReady: "Not ready", away: "Away", emptyCpu: "CPU tank", emptySeat: "Empty", teamA: "Team 1", teamB: "Team 2", swap: "Swap team",
   mode: "Mode", modes: { ffa: "Free-for-all", duo: "2 v 2", coop: "Co-op" }, win: "How to win", rules: { bases: "Smash bases", last: "Last tank", kills: "Most kills", hold: "Hold" },

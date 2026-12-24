@@ -72,7 +72,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url), part = pathname.split("/").filter(Boolean);
   if (part[0] !== "api" || part[1] !== "rooms") return new Response("Not found", { status: 404 });
   if (part.length === 2 && request.method === "POST") {
-    const gate = env.GATES.getByName(place(request.headers.get("CF-Connecting-IP") ?? "local"));
+    const gate = env.GATES.getByName(place((env.DEV && request.headers.get("x-test-address")) || request.headers.get("CF-Connecting-IP") || "local"));
     if (!(await gate.allow(ROOMS_PER_ADDRESS, ROOM_WINDOW))) return json({ error: "limit" }, 429);
     for (let i = 0; i < 6; i++) {
       const code = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("");

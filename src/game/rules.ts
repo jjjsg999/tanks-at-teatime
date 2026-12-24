@@ -81,11 +81,13 @@ export function quarter(S: number, x: number, y: number, k: number): [number, nu
   return [x, y];
 }
 
+/** Short, so they fit the score strip. */
+export const CPU_NAMES = ["Scone", "Bun", "Tart", "Jam"];
 export interface Person { name: string; color: number; team?: number }
 /** Works out who sits where. People come first; the computer fills what the mode needs. */
 export function lineUp(mode: Mode, people: Person[], opts: { fill: boolean; stage?: number }): Entrant[] {
   const spare = [0, 1, 2, 3, 4, 5].filter((c) => !people.some((p) => p.color === c));
-  const helper = (side: number, i: number): Entrant => ({ name: `CPU ${i}`, color: spare.shift() ?? 6, side, bot: true, cpu: true });
+  const helper = (side: number, i: number): Entrant => ({ name: CPU_NAMES[i - 1], color: spare.shift() ?? 6, side, bot: true, cpu: true });
   if (mode === "coop") {
     const us = people.slice(0, 3).map((p): Entrant => ({ name: p.name, color: p.color, side: 0, bot: false, cpu: false }));
     const foes = us.length === 1 ? 2 : 3;
