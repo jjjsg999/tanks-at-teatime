@@ -10,7 +10,7 @@ Where a number is not given here, use the one in the mock-up.
 - **Font:** Lilita One for headings and buttons, Rubik for everything else, both served from the site. Numbers must be easy to tell apart, 2 and 8 above all.
 - **Map view:** Whole arena (13 x 13 tiles, everything on screen) is the default. Follow camera (21 x 21 map, 9 x 9 tiles on screen, with a mini-map) is the other option. The host chooses for the room.
 - **Steering:** D-pad is the default and a floating thumbstick is the other option. Each player chooses their own, and can switch during a match.
-- **Colours:** red, yellow, green, blue, purple, pink. One player per colour in a room. Grey always means CPU.
+- **Colours:** red, yellow, green, blue, purple, pink. One player per colour in a room. Campaign enemies are grey. Computer tanks in player vs player take a spare colour and a teatime name.
 
 ## Rules
 
