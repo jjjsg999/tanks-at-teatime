@@ -51,6 +51,11 @@ try {
     await a.click("#rematch"); await b.waitForFunction("teatime.match && teatime.match.g.wait > 0", undefined, { timeout: 5000 }); check(true, "rematch starts for both phones in one tap");
     await a.evaluate("document.getElementById('pause').click()"); await a.click("#quit"); await wait(500); check(await get(b, "teatime.room.host === teatime.room.members[0].id && teatime.room.members.length === 1"), "when the host leaves, the other player becomes host");
     await a.fill("#code", "ZZZZ"); await a.click("#joinForm button"); await wait(700); check((await a.innerText("#toast")).includes("No room has that code"), `wrong code is explained: "${await a.innerText("#toast")}"`); await snap(a, "18-wrong-code", w, h);
+    // When the server is overloaded, out of free play, or this address has opened too many rooms.
+    for (const [status, body, words] of [[503, '{"error":"busy"}', "busy"], [429, "<html>Error 1027</html>", "busy"], [429, '{"error":"limit"}', "Too many rooms"]] as const) { await a.route("**/api/rooms", (r) => r.fulfill({ status, body })); await a.click("#hostIt"); await wait(400); const t = await a.innerText("#toast"); check(t.includes(words), `answer ${status} is explained: "${t}"`); if (words === "busy" && status === 503) await snap(a, "19-server-busy", w, h); await a.unroute("**/api/rooms"); }
+    // A campaign stage lost by standing still, then tried again.
+    await a.click("#soloIt"); await a.waitForSelector("#start"); await pick(a, "mode", "coop"); await wait(100); await a.click("#start"); for (let i = 0; i < 200 && !(await a.isVisible("#rematch")); i++) await wait(1000);
+    await snap(a, "20-stage-lost", w, h); check((await a.innerText("#rematch")) === "Try again", "a lost stage offers another try"); await a.click("#rematch"); await wait(500); check(await get(a, "teatime.match.g.wait > 0 && teatime.match.g.setup.stage === 0"), "trying again restarts the same stage at once");
     await c1.close(); await c2.close();
   }
 } finally { await browser.close(); server.stop(); }

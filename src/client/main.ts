@@ -214,7 +214,7 @@ function drawHud() {
   let a: string, b: string;
   if (r === "kills") { const s = Math.max(0, Math.ceil(g.limit - g.t)); a = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : G.nextKill; b = G.kills; }
   else if (coop && r !== "bases") { a = String(left); b = G.left; }
-  else { [a, b] = r === "last" ? G.last : g.score && Object.keys(g.score).length === 2 ? G.base : G.bases; if (g.sudden) a = G.sudden; }
+  else { [a, b] = r === "last" ? G.last : g.score && Object.keys(g.score).length === 2 ? G.base : G.bases; if (g.sudden) { a = G.sudden; const s = Math.max(0, Math.ceil(g.limit - g.t)); if (!coop) b = s ? G.ends(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`) : G.nextKill; } }
   const val = (t: (typeof g.tanks)[number]) => { if (coop) return String(t.kills); if (r === "bases") { const h = base(t.side)!; return h.up ? `${h.hp}/3` : T.outTag; } if (r === "last") return t.out ? T.outTag : String(t.lives + 1); return String(g.setup.mode === "duo" ? t.kills : g.score[t.side] ?? t.kills); };
   const list = g.tanks.filter((t) => !(coop && t.cpu)).sort((p, q) => Number(q.side === match!.side) - Number(p.side === match!.side) || Number(q === mine) - Number(p === mine));
   let chips = "", side = list[0]?.side;
@@ -269,6 +269,7 @@ document.addEventListener("visibilitychange", () => {
   if (keep) void awake(true);
   if (!link && token) { clearTimeout(retry); connect(); }
 });
+addEventListener("pointerdown", () => wake(), { passive: true });
 // No accidental zooming, scrolling or text selection while playing.
 for (const k of ["touchstart", "touchmove", "contextmenu"]) $("game").addEventListener(k, (e) => { if (!(e.target as HTMLElement).closest("#bar")) e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", (e) => e.preventDefault());
@@ -292,7 +293,7 @@ function frame(now: number) {
   $("hintSteer").hidden = !(h && controls.steered < 3); $("hintFire").hidden = !(h && controls.fired < 3);
   if (h && controls.steered >= 3 && controls.fired >= 3) { hintsLeft = false; saved.hints++; save(); }
 }
-$("hintSteer").textContent = T.hintSteer; $("hintFire").textContent = T.hintFire; $("fireText").textContent = T.fire; document.title = NAME;
+$("upright").textContent = T.upright; $("hintSteer").textContent = T.hintSteer; $("hintFire").textContent = T.hintFire; $("fireText").textContent = T.fire; document.title = NAME;
 requestAnimationFrame(frame);
 
 /* ----- Arriving ----- */

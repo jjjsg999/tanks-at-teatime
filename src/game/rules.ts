@@ -37,7 +37,7 @@ export const DT = 1 / 30;
 export const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 /** Seconds between shots, and shells allowed in the air, by star level. This is what stops rapid tapping from winning. */
 export const RELOAD = [0.6, 0.6, 0.45, 0.45], SHELLS = [1, 1, 2, 2];
-export const BASE_HP = 3, BASE_SAFE = 6, SPAWN_SHIELD = 2.5, RESPAWN = 2.2, SUDDEN_AT = 150, KILLS_TIME = 120, STAGES = 9;
+export const BASE_HP = 3, BASE_SAFE = 6, SPAWN_SHIELD = 2.5, RESPAWN = 2.2, SUDDEN_AT = 150, /** player vs player never runs longer than this */ FINAL_AT = 240, KILLS_TIME = 120, STAGES = 9;
 export const TANK_SPEED = 5.6;
 
 /** How sharp the computer is. lag and reload are [longest, shortest] in seconds; raid is how often it goes for a base. */
@@ -111,7 +111,7 @@ export function newGame(setup: Setup): Game {
   const g: Game = {
     setup, T, N, m, seed: setup.seed | 0, tick: 0, t: 0, wait: 3, cell: new Uint8Array(N * N), changes: [], version: 1, cost: new Uint8Array(N * N), costVersion: 0,
     tanks: [], shells: [], pups: [], bases: [], ev: [], pool: {}, score: {}, gone: {}, walls: {}, freeze: 0, freezeSide: -1, nextPup: 7, nextId: 1, spawned: 0, sudden: false,
-    limit: setup.rule === "kills" ? KILLS_TIME : 0, over: null,
+    limit: setup.rule === "kills" ? KILLS_TIME : setup.mode !== "coop" ? FINAL_AT : 0, over: null,
   };
   const put = (x: number, y: number, v: number) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) g.cell[(y * 2 + j) * N + x * 2 + i] = v; };
   def.q.forEach((row, y) => [...row].forEach((ch, x) => { for (let k = 0; k < 4; k++) { const [a, b] = quarter(T, x, y, k); put(a, b, CODE[ch]); } }));
