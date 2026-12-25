@@ -71,6 +71,26 @@ Difficulty should feel rewarding for beginners: stage 1 is comfortably winnable,
 
 Anyone can also play alone against the CPU without making a room.
 
+## A group's own room
+
+J Games Library gives a group one private link. Tapping Tanks there goes straight into the group's room, with no code.
+
+| Link | Who |
+| --- | --- |
+| `#r.<room>.<number>.<name>` | Somebody from the group. They go straight in under that name. |
+| `#r.<room>` | A guest, by the room's QR code or **Copy link**. They are asked for a name. |
+
+- `<room>` is 24 characters, 0-9 and a-f. `<number>` is the person's number in the group. `<name>` is URL-encoded, and cut to 10 letters like every name here.
+- The first to arrive opens the room and is host, starting from their own last choices. When everyone has gone, the room forgets everything and the next person opens it afresh.
+- The same number on another phone takes over that seat, tank and all. The first phone is told, and doesn't take it back by itself. Guests have no number, so only their own phone can return to their seat.
+- A seat is held for 30 seconds, as in any room. After that the phone comes back in as new, with nothing to tap.
+- After leaving, the home screen has an **Our room** button until that tab is closed.
+- A name typed on the phone before is never changed. A phone with no name yet keeps the one from the link.
+
+**The library depends on this game, never the other way round.** Nothing here calls it, links to it or waits for it. Its server may ask one question, `table(room)`, and gets `{ phase: "lobby" | "play", people: [{ m, name }], seated: [numbers] }`. `people` are those connected now, and `m` is null for a guest. `seated` are the numbers with a tank in the match, including one being held for somebody who stepped out.
+
+Rooms with a code, their QR codes and links, and solo play know nothing of any of this.
+
 ## Later, not in this build
 
 - Tank types (Scout, Heavy, Engineer) and abilities.
