@@ -57,3 +57,31 @@ describe("a whole match", () => {
   });
   it("sends about 20 updates a second", () => { const a = new Phone(room, "A").join(0); a.say({ k: "start" }); pass(10); const s = a.got.filter((m) => m.k === "s").length / 10; expect(s).toBeGreaterThan(18.5); expect(s).toBeLessThan(21.5); });
 });
+describe("a group's own room", () => {
+  const OURS = "0123456789abcdef01234567";
+  beforeEach(() => { room = new RoomCore({ code: OURS, ours: true, now: () => now, seed: () => 7, token: () => `t${++n}`, empty: () => ended++ }); });
+  const arrive = (name: string, m?: unknown, color = 0) => { const p = new Phone(room, name); p.say({ k: "hi", name, color, ...(m === undefined ? {} : { m }) }); return p; };
+  it("tells whoever opens it that they are first, and nobody else", () => { const a = arrive("A", 1), b = arrive("B", 2, 1); expect(a.last("you").first).toBe(true); expect(b.last("you")).not.toHaveProperty("first"); expect(a.last("room").host).toBe(a.last("you").id); });
+  it("moves a person's seat, tank and all, to their other phone", () => {
+    const a = arrive("A", 1), b = arrive("B", 0, 1); a.say({ k: "start" }); pass(4); const tank = b.last("go").tank, token = b.last("you").token;
+    const c = arrive("Bea", 0, 4); expect(b.closed).toBe("old"); expect(c.last("go").tank).toBe(tank); expect(c.last("you").id).toBe(b.last("you").id); expect(c.last("you").token).not.toBe(token); expect(a.last("room").members.map((m) => [m.name, m.color])).toEqual([["A", 0], ["Bea", 1]]);
+    // The first phone waking up again must not take it back by itself.
+    room.lost(b); const woke = new Phone(room, "B").join(1, token); expect(woke.last("no").why).toBe("old"); expect(c.closed).toBe(""); expect(room.people.length).toBe(2);
+    // The new phone keeps its seat through a dropped connection.
+    room.lost(c); pass(5); expect(new Phone(room, "Bea").join(1, c.last("you").token).last("go").tank).toBe(tank);
+  });
+  it("gives back a held seat by number, and a fresh one after that", () => {
+    const a = arrive("A", 1), b = arrive("B", 2, 1), token = b.last("you").token; a.say({ k: "opt", o: { rule: "kills" } }); a.say({ k: "start" }); pass(4); room.lost(b); pass(10); expect(arrive("B", 2).last("go").tank).toBe(b.last("go").tank);
+    room.lost(room.people[1].line!); pass(HOLD_SECONDS + 1); expect(new Phone(room, "B").join(1, token).last("no").why).toBe("gone"); const late = arrive("B", 2, 1); expect(late.last("you").id).toBeGreaterThan(b.last("you").id); expect(late.last("go")).toBeUndefined(); expect(late.last("room").phase).toBe("play");
+  });
+  it("keeps guests apart, and ignores numbers that aren't numbers", () => { arrive("A", 1); for (const [i, m] of [undefined, "1", 1.5].entries()) arrive("G", m, i + 1); expect(room.people.map((p) => p.m)).toEqual([1, null, null, null]); expect(arrive("E", -1).last("no").why).toBe("full"); expect(arrive("A2", 1).last("you").id).toBe(1); });
+  it("says who is here without changing anything", () => {
+    const a = arrive("A", 1), b = arrive("B", 0, 1), g = arrive("Guest", undefined, 2); expect(room.look()).toEqual({ phase: "lobby", people: [{ m: 1, name: "A" }, { m: 0, name: "B" }, { m: null, name: "Guest" }], seated: [] });
+    a.say({ k: "opt", o: { rule: "kills" } }); a.say({ k: "start" }); pass(4); const late = arrive("C", 3, 3); expect(room.look()).toMatchObject({ phase: "play", seated: [1, 0] }); expect(room.look().people.length).toBe(4);
+    room.lost(b); const sent = a.got.length; expect(room.look()).toEqual({ phase: "play", people: [{ m: 1, name: "A" }, { m: null, name: "Guest" }, { m: 3, name: "C" }], seated: [1, 0] }); expect(a.got.length).toBe(sent);
+    pass(HOLD_SECONDS + 1); expect(room.look().seated).toEqual([1]); pass(200); expect(room.phase).toBe("done"); expect(room.look()).toMatchObject({ phase: "lobby", seated: [] }); for (const p of [a, g, late]) p.say({ k: "bye" }); expect(ended).toBe(1); expect(room.look()).toEqual({ phase: "lobby", people: [], seated: [] });
+  });
+});
+describe("numbers in a room with a code", () => {
+  it("mean nothing", () => { const a = new Phone(room, "A"), b = new Phone(room, "B"); a.say({ k: "hi", name: "A", color: 0, m: 1 }); b.say({ k: "hi", name: "B", color: 1, m: 1 }); expect(a.closed).toBe(""); expect(room.people.length).toBe(2); expect(room.people.map((p) => p.m)).toEqual([null, null]); expect(Object.keys(a.last("you"))).toEqual(["k", "id", "token", "code"]); });
+});

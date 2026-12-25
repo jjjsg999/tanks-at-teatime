@@ -1,0 +1,2 @@
+// A stand-in for J Games Library, for scripts/ours.ts only. It is never published.
+{ "name": "tanks-test-library", "main": "index.ts", "compatibility_date": "2026-12-01", "send_metrics": false, "services": [{ "binding": "TANKS", "service": "tanks-at-teatime", "entrypoint": "Library" }] }

@@ -57,6 +57,26 @@ Computer players standing in for people, 100 matches for each cell. The three nu
 
 **Free play a day:** the Workers Free plan's 100,000 requests, at 20 incoming messages a request, allow about **17 hours** of one four-player room a day. Two rooms at once use it twice as fast. When it runs out, the game says so and solo play still works.
 
+## A group's own room, for J Games Library (25 December 2026)
+
+Tapping Tanks in the library goes straight into the group's room, under the person's own name, with no code. How it behaves is in `docs/design.md`.
+
+| Check | Result |
+| --- | --- |
+| Rooms with a code and solo play, against the version before | PASS: 500 random sessions and 1.1 million replies from the room are identical. So are 440 screens, addresses and messages on real Chrome windows, and 52 pictures to the pixel. Live battles are compared by their messages, since no two are alike |
+| Straight in, guests, the QR code, a full room, broken links | PASS on both screen sizes |
+| Another phone, a reload, a dropped connection, stepping out to the library and back | PASS: same tank each time |
+| Seats that expired after 30 seconds, for a member, a guest, and a phone still showing the old match | PASS: back in as new, with nothing to tap |
+| Somebody arriving just as the last person leaves | PASS: 25 of 25 |
+| The library's question, asked by a stand-in library over a real private line | PASS: it can call only `table`, nobody outside can, and asking about a room starts nothing |
+| Every earlier check | PASS |
+
+- `backup-2026-12-25-before-library` is the version before this.
+- **Only for phones that came by a group's link:** an **Our room** button on the home screen, until that tab is closed.
+- **Anyone who has the link or the QR code can come back to that room at any time**, because it is permanent. They can't reach the library with it.
+- Opening a group's room has no limit per address, unlike rooms with a code, because these rooms open by themselves.
+- Not tested: the real library, and real phones.
+
 ## Decisions made along the way
 
 - **Four-minute limit.** Careful players could hold out for ever after sudden death. Player vs player now ends at 4:00 and most kills wins. A tie waits up to a minute for a deciding kill, then goes to the side that lost fewest tanks.
@@ -70,13 +90,12 @@ Computer players standing in for people, 100 matches for each cell. The three nu
 ## Known problems and things not tested
 
 - Not yet tried on a real iPhone or Android phone: thumb feel, sound, keeping the screen on, and adding to the home screen.
-- The link preview picture points at the public address, so it appears in chats only after merging.
 - If Cloudflare restarts a room mid-match, that match is lost and players see "That room has closed".
 - Difficulty is tuned against computer players. Real people may find it easier or harder.
 
 ## Playtest guide
 
-1. Open https://claude-m1-m4-tanks-at-teatime.jjjsg999.workers.dev on every phone. It always has the latest version of this branch. Use Safari on iPhone and Chrome on Android.
+1. Open https://tanks-at-teatime.jjjsg999.workers.dev on every phone. Use Safari on iPhone and Chrome on Android.
 2. Type a name and pick a colour. One person taps **Host a game**; the others scan the QR code.
 3. Play these, about 20 minutes in all:
    - Free-for-all, Smash bases, Whole arena
@@ -100,5 +119,7 @@ Computer players standing in for people, 100 matches for each cell. The three nu
 | `npm test` | Rules, rooms and each phone's view |
 | `node scripts/run.mjs scripts/balance.ts` | Fairness and campaign difficulty |
 | `node scripts/run.mjs scripts/online.ts modes` | Every online mode. Also `abuse`, `coop` and `session` |
+| `node scripts/run.mjs scripts/ours.ts` | A group's own room, with a stand-in library |
+| `node scripts/run.mjs scripts/compare.ts ../older-copy` | That codes, links and solo play are the same as in an older copy |
 | `node scripts/run.mjs scripts/screens.ts` | Two phones from link to result, with pictures in `proofs/` |
 | `node scripts/run.mjs scripts/frames.ts` | Drawing speed |

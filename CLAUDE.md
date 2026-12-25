@@ -14,6 +14,8 @@ A top-down tank battle for 2 to 4 phones held upright, played in the browser and
 - The server decides every hit, kill and win. Phones send only steering and fire.
 - Original name, art, maps and sound only. Never copy Namco's sprites, maps, music or the words "Battle City".
 - Player-facing text is short, plain British English, kept in one file so it can be translated later. The game's name appears in that file once and is read from there everywhere, because it may still change before launch.
+- A group's own room (`isOurs` in `src/net/protocol.ts`) is for J Games Library; see `docs/design.md`. This game must never call the library or wait for it. Keep `Library` in `src/worker.ts` to its one method, because the library can call every method in it.
+- Rooms with a code and solo play must stay as they are. `scripts/compare.ts` proves it against an older copy.
 - Prefer few dependencies. Use `wrangler` for Cloudflare; ignore its suggestion to install `cf`.
 
 ## Commands
