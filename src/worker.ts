@@ -1,5 +1,5 @@
-import { DurableObject } from "cloudflare:workers";
-import { CODE_LETTERS, ROOMS_PER_ADDRESS, ROOM_WINDOW, cleanCode, type Why } from "./net/protocol";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import { CODE_LETTERS, ROOMS_PER_ADDRESS, ROOM_WINDOW, cleanCode, emptyTable, isOurs, type Table, type Why } from "./net/protocol";
 import { RoomCore, type Line } from "./net/room";
 
 export interface Env { ROOMS: DurableObjectNamespace<Room>; GATES: DurableObjectNamespace<Gate>; /** set only by the tests */ DEV?: string }
@@ -22,15 +22,21 @@ export class Room extends DurableObject<Env> {
     if (request.headers.get("Upgrade") !== "websocket") return json({ error: "code" }, 426);
     const { 0: phone, 1: server } = new WebSocketPair();
     server.accept();
-    const open = this.core || (await this.ctx.storage.get("open"));
+    // A group's own room is always open. A room with a code has to be opened first.
+    const code = decodeURIComponent(new URL(request.url).pathname.split("/")[3] ?? ""), ours = isOurs(code);
+    const open = ours || this.core || (await this.ctx.storage.get("open"));
     if (!open) { server.send(JSON.stringify({ k: "no", why: "code" })); server.close(4000, "code"); return new Response(null, { status: 101, webSocket: phone }); }
-    const core = (this.core ??= this.build(decodeURIComponent(new URL(request.url).pathname.split("/")[3] ?? "")));
+    let core = (this.core ??= this.build(code));
     if (this.connections >= 12) { server.send(JSON.stringify({ k: "no", why: "full" })); server.close(4000, "full"); return new Response(null, { status: 101, webSocket: phone }); }
     this.connections++;
     const line: Line = { send: (t) => { try { server.send(t); } catch { /* closing */ } }, close: (why: Why) => { try { server.close(4000, why); } catch { /* closed */ } } };
-    const over = () => { if (gone) return; gone = true; this.connections--; core.lost(line); };
+    const over = () => { if (gone) return; gone = true; this.connections--; core.lost(line); if (ours && !this.connections && !this.core?.people.length) this.rest(); };
     let gone = false;
-    server.addEventListener("message", (e) => core.receive(line, e.data));
+    server.addEventListener("message", (e) => {
+      // The last person may leave a group's own room just as the next one arrives, who then opens it afresh.
+      if (ours && core.done) core = this.core ??= this.build(code);
+      core.receive(line, e.data);
+    });
     server.addEventListener("close", over);
     server.addEventListener("error", over);
     this.pace(this.fast);
@@ -39,11 +45,14 @@ export class Room extends DurableObject<Env> {
   private connections = 0;
   private build(code: string): RoomCore {
     return new RoomCore({
-      code, now: () => Date.now(), seed: () => crypto.getRandomValues(new Int32Array(1))[0], token: () => crypto.randomUUID(),
+      code, ours: isOurs(code), now: () => Date.now(), seed: () => crypto.getRandomValues(new Int32Array(1))[0], token: () => crypto.randomUUID(),
       pace: (playing) => this.pace(playing),
-      empty: () => { if (this.timer) clearInterval(this.timer); this.timer = null; this.core = null; this.ctx.waitUntil(this.ctx.storage.deleteAll()); },
+      empty: () => { this.rest(); this.ctx.waitUntil(this.ctx.storage.deleteAll()); },
     });
   }
+  private rest() { if (this.timer) clearInterval(this.timer); this.timer = null; this.core = null; }
+  /** Who is here. Opens nothing and changes nothing. */
+  look(): Table { return this.core?.look() ?? emptyTable(); }
   private pace(fast: boolean) {
     if (this.timer && fast === this.fast) return;
     if (this.timer) clearInterval(this.timer);
@@ -65,6 +74,11 @@ export class Gate extends DurableObject<Env> {
     return true;
   }
 }
+/** For J Games Library only, over a private line inside the same Cloudflare account. It has no public address, and this game never calls the library.
+    The library can call every method in here, so there is only this one, and it only reads. */
+export class Library extends WorkerEntrypoint<Env> {
+  async table(room: string): Promise<Table> { return typeof room === "string" && isOurs(room) ? this.env.ROOMS.getByName(room).look() : emptyTable(); }
+}
 /** IPv6 homes are counted by network. */
 const place = (ip: string) => (ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip);
 
@@ -80,9 +94,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     return json({ error: "busy" }, 503);
   }
-  const code = cleanCode(part[2] ?? "");
-  if (part[3] === "ws" && code.length === 4) return env.ROOMS.getByName(code).fetch(request);
-  if (env.DEV && part[3] === "stats" && code.length === 4) return json(await env.ROOMS.getByName(code).busy());
+  const code = isOurs(part[2] ?? "") ? part[2] : cleanCode(part[2] ?? "");
+  if (part[3] === "ws" && code.length >= 4) return env.ROOMS.getByName(code).fetch(request);
+  if (env.DEV && part[3] === "stats" && code.length >= 4) return json(await env.ROOMS.getByName(code).busy());
   return json({ error: "code" }, 404);
 }
 export default {

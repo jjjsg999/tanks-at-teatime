@@ -1,12 +1,13 @@
 import { STAGES, lineUp, newGame, stageRule, step, type Game } from "../game/rules";
-import { HOLD_SECONDS, MAX_PEOPLE, TICK_MS, cellsOf, cleanName, pack, type FromRoom, type Member, type Options, type Phase, type Row, type ToRoom, type Why } from "./protocol";
+import { HOLD_SECONDS, MAX_PEOPLE, TICK_MS, cellsOf, cleanName, pack, type FromRoom, type Member, type Options, type Phase, type Row, type Table, type ToRoom, type Why } from "./protocol";
 
 export interface Line { send(text: string): void; close(why: Why): void }
 interface Person {
   id: number; token: string; name: string; color: number; ready: boolean; team: number; line: Line | null; left: number;
   tank: number; seq: number; next: number; d: number; f: boolean; allowance: number; seen: number; strikes: number;
+  /** number in the group, or null */ m: number | null; /** tokens from phones that this person has moved on from */ was: string[];
 }
-export interface RoomHooks { code: string; now(): number; seed(): number; token(): string; /** solo play on one phone */ solo?: boolean; /** the computer drives everyone, for the home page */ demo?: boolean; /** tells the owner how often to call advance */ pace?(playing: boolean): void; empty?(): void }
+export interface RoomHooks { code: string; now(): number; seed(): number; token(): string; /** solo play on one phone */ solo?: boolean; /** a group's own room, where people may have numbers */ ours?: boolean; /** the computer drives everyone, for the home page */ demo?: boolean; /** tells the owner how often to call advance */ pace?(playing: boolean): void; empty?(): void }
 
 /** Messages a phone may send each second, and in one burst. */
 export const RATE = 40, BURST = 80;
@@ -77,14 +78,18 @@ export class RoomCore {
   private enter(line: Line, m: Extract<ToRoom, { k: "hi" }>) {
     const now = this.hooks.now();
     let p = typeof m.token === "string" ? this.people.find((q) => q.token === m.token) : undefined;
-    if (m.token && !p) { this.refuse(line, "gone"); return; }
+    if (m.token && !p) { this.refuse(line, this.people.some((q) => q.was.includes(m.token!)) ? "old" : "gone"); return; }
+    const number = this.hooks.ours && Number.isSafeInteger(m.m) && m.m! >= 0 ? m.m! : null, first = !this.people.length;
+    if (!p && number !== null && (p = this.people.find((q) => q.m === number))) { // the same person, on another phone
+      p.was = [...p.was.slice(-7), p.token]; p.token = this.hooks.token(); p.name = cleanName(m.name);
+    }
     if (p) { // back to the same seat
       if (p.line) { this.lines.delete(p.line); p.line.close("old"); }
       p.line = line; p.left = 0; p.d = -1; p.f = false; p.seq = -1;
     } else {
       if (this.people.length >= MAX_PEOPLE) { this.refuse(line, "full"); return; }
       const wish = [0, 1, 2, 3, 4, 5].includes(m.color) ? m.color : 0, taken = this.people.some((q) => q.color === wish), color = taken ? [0, 1, 2, 3, 4, 5].find((c) => !this.people.some((q) => q.color === c))! : wish;
-      p = { id: this.nextId++, token: this.hooks.token(), name: cleanName(m.name), color, ready: false, team: this.people.filter((q) => q.team === 0).length <= this.people.filter((q) => q.team === 1).length ? 0 : 1, line, left: 0, tank: -1, seq: -1, next: 0, d: -1, f: false, allowance: BURST, seen: now, strikes: 0 };
+      p = { id: this.nextId++, token: this.hooks.token(), name: cleanName(m.name), color, ready: false, team: this.people.filter((q) => q.team === 0).length <= this.people.filter((q) => q.team === 1).length ? 0 : 1, line, left: 0, tank: -1, seq: -1, next: 0, d: -1, f: false, allowance: BURST, seen: now, strikes: 0, m: number, was: [] };
       this.people.push(p);
       if (!this.host) this.host = p.id;
       if (taken) queueMicrotask(() => p && this.tell(p, { k: "no", why: "colour", c: wish }));
@@ -92,7 +97,7 @@ export class RoomCore {
     this.lines.set(line, p);
     p.allowance = BURST; p.seen = now; p.strikes = 0;
     if (!this.person(this.host)?.line) this.host = p.id;
-    this.tell(p, { k: "you", id: p.id, token: p.token, code: this.hooks.code });
+    this.tell(p, { k: "you", id: p.id, token: p.token, code: this.hooks.code, ...(this.hooks.ours && first ? { first } : {}) });
     this.share();
     if (this.game && this.phase === "play" && p.tank >= 0) this.tell(p, { k: "go", setup: this.game.setup, tank: p.tank, cells: cellsOf(this.game) });
     this.hooks.pace?.(this.phase === "play");
@@ -121,6 +126,11 @@ export class RoomCore {
   private drop(line: Line, why: Why) { const p = this.lines.get(line); if (p) this.tell(p, { k: "no", why }); this.lost(line); line.close(why); }
   private shut() { if (this.closed) return; this.closed = true; this.game = null; this.phase = "room"; this.hooks.empty?.(); }
   get done() { return this.closed; }
+  /** Who is here. Changes nothing. A seat being held still counts as seated, because its tank is waiting. */
+  look(): Table {
+    const play = this.phase === "play";
+    return { phase: play ? "play" : "lobby", people: this.people.filter((p) => p.line).map((p) => ({ m: p.m, name: p.name })), seated: this.people.flatMap((p) => (play && p.tank >= 0 && p.m !== null ? [p.m] : [])) };
+  }
 
   private tell(p: Person, m: FromRoom) { p.line?.send(JSON.stringify(m)); }
   private share() {

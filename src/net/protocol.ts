@@ -3,7 +3,8 @@ import { DT, newGame, type Game, type GameEvent, type Mode, type PupKind, type R
 /* Everything phones and the room say to each other. Phones only ever send steering, fire and choices. */
 export interface Options { mode: Mode; rule: Rule; big: boolean; stage: number; fill: boolean }
 export type ToRoom =
-  | { k: "hi"; name: string; color: number; token?: string }
+  /** m: the person's number in their group. Only a group's own room looks at it. */
+  | { k: "hi"; name: string; color: number; token?: string; m?: number }
   /** n: message number. c: the phone's own tick. d: direction or -1. f: 1 when firing. */
   | { k: "i"; n: number; c: number; d: number; f: number }
   | { k: "opt"; o: Partial<Options> }
@@ -14,7 +15,8 @@ export interface Member { id: number; name: string; color: number; ready: boolea
 export interface Row { name: string; color: number; side: number; cpu: boolean; kills: number; deaths: number; me: number }
 export type Phase = "room" | "play" | "done";
 export type FromRoom =
-  | { k: "you"; id: number; token: string; code: string }
+  /** first: this phone has just opened its group's own room. */
+  | { k: "you"; id: number; token: string; code: string; first?: true }
   | { k: "room"; members: Member[]; host: number; o: Options; phase: Phase }
   | { k: "go"; setup: Setup; tank: number; cells: string }
   | Snap
@@ -30,6 +32,11 @@ export const ROOMS_PER_ADDRESS = 20, ROOM_WINDOW = 600;
 export const MAX_PEOPLE = 4, HOLD_SECONDS = 30, SENDS_PER_SECOND = 20;
 export const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+/** A group's own room has 24 characters in place of a code. It is always there, and opens when somebody arrives. */
+export const isOurs = (code: string) => /^[0-9a-f]{24}$/.test(code);
+/** Who is in a group's own room, for J Games Library. m: their number, or null for a guest. seated: the numbers with a tank in the match. */
+export interface Table { phase: "lobby" | "play"; people: { m: number | null; name: string }[]; seated: number[] }
+export const emptyTable = (): Table => ({ phase: "lobby", people: [], seated: [] });
 export const cleanName = (s: unknown) => String(s ?? "").replace(/[\p{C}<>&"'`]/gu, "").replace(/\s+/g, " ").trim().slice(0, 10) || "Player";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;

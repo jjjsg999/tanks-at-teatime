@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
 import { DT, STAGES, SUDDEN_AT, stageRule, type Mode } from "../game/rules";
-import { TICK_MS, cleanCode, cleanName, type FromRoom, type Member, type Options, type Phase, type Row, type ToRoom, type Why } from "../net/protocol";
+import { TICK_MS, cleanCode, cleanName, isOurs, type FromRoom, type Member, type Options, type Phase, type Row, type ToRoom, type Why } from "../net/protocol";
 import { Controls, type Steering } from "./controls";
 import { PAINT, View, sprite } from "./draw";
 import { online, solo, type Link } from "./link";
@@ -20,6 +20,11 @@ if (!["ffa", "duo", "coop"].includes(saved.mode)) saved.mode = "ffa";
 const save = () => { try { localStorage.setItem("tanks-at-teatime", JSON.stringify(saved)); } catch { /* private mode */ } };
 const seat = { get: (): { code: string; token: string } | null => { try { return JSON.parse(sessionStorage.getItem("seat") ?? "null"); } catch { return null; } }, set: (s: { code: string; token: string } | null) => { try { if (s) sessionStorage.setItem("seat", JSON.stringify(s)); else sessionStorage.removeItem("seat"); } catch { /* private mode */ } } };
 sound.on = saved.sound;
+/** The group's own room this tab came for, by its permanent link. m: the person's number there, or null for a guest. Forgotten when the tab closes. */
+interface Ours { code: string; m: number | null; name: string }
+let ours: Ours | null = null;
+try { const o = JSON.parse(sessionStorage.getItem("ours") ?? "null"); if (o && isOurs(o.code)) ours = o; } catch { /* private mode */ }
+const setOurs = (o: Ours) => { ours = o; try { sessionStorage.setItem("ours", JSON.stringify(o)); } catch { /* private mode */ } };
 
 /* ----- State ----- */
 type Screen = "profile" | "home" | "room" | "game";
@@ -61,11 +66,12 @@ function home(message = "") {
   if (!saved.name) { profile(); if (message) toast(message, true); return; }
   leave(false);
   $("home").innerHTML = `<div class="scroll"><canvas id="demo" aria-hidden="true"></canvas><div class="pad"><h1>${NAME}</h1><p class="dim">${T.tagline}</p>
-    <button class="big" id="hostIt">${T.host}</button><button class="big second" id="soloIt">${T.solo}</button>
+    ${ours ? `<button class="big" id="oursIt">${T.ours}</button>` : ""}<button class="big${ours ? " second" : ""}" id="hostIt">${T.host}</button><button class="big second" id="soloIt">${T.solo}</button>
     <form id="joinForm"><label class="field"><span>${T.joinLabel}</span><span class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${T.codePlaceholder}" inputmode="text"><button class="alt" type="submit">${T.join}</button></span></label></form>
     <button class="me" id="edit"><span data-tank="${saved.color}" data-px="30"></span><b>${esc(saved.name)}</b><span class="dim">${T.settings}</span></button></div></div>`;
   fillPics($("home")); show("home"); startDemo();
   $("hostIt").onclick = () => { wake(); void host(); };
+  if (ours) $("oursIt").onclick = () => { wake(); toast(T.connecting); join(ours!.code); };
   $("soloIt").onclick = () => { wake(); playAlone(); };
   $("joinForm").onsubmit = (e) => { e.preventDefault(); wake(); const c = cleanCode($<HTMLInputElement>("code").value); if (c.length === 4) join(c); else toast(T.why.code); };
   $("edit").onclick = () => settings();
@@ -94,14 +100,18 @@ async function host() {
 }
 function join(c: string) { leave(false); mineToSet = false; code = c; token = ""; tries = 0; alone = false; connect(); }
 function connect() {
+  const own = ours?.code === code ? ours : null;
+  let inside = false;
   const mine = online(code, {
-    open: () => mine.send({ k: "hi", name: saved.name, color: saved.color, ...(token ? { token } : {}) }),
-    hear,
+    open: () => mine.send({ k: "hi", name: own?.name || saved.name, color: saved.color, ...(token ? { token } : {}), ...(own && own.m !== null ? { m: own.m } : {}) }),
+    hear: (m) => { if (m.k === "you") inside = true; hear(m); },
     lost: (why) => {
       if (link !== mine) return;
       link = null;
+      // A group's own room never goes away. A seat that has expired there is simply taken afresh.
+      if (own && why === "gone" && token && !inside) { seat.set(null); token = ""; match = null; result = null; $("sheet").hidden = true; connect(); return; }
       if (why === "net" && token && tries < 30) { tries++; again(true); clearTimeout(retry); retry = window.setTimeout(connect, tries < 3 ? 300 : 1000); return; }
-      seat.set(null); again(false); home(why === "net" || why === "colour" ? T.why.net : reason(why));
+      seat.set(null); again(false); home(why === "net" || why === "colour" ? T.why.net : own && why === "old" ? T.why.oldOurs : own && why === "gone" ? T.why.idle : reason(why));
     },
   });
   link = mine;
@@ -124,7 +134,7 @@ function leave(goHome = true) {
 /* ----- Messages from the room ----- */
 function hear(m: FromRoom) {
   if (m.k === "s") { match?.receive(m); return; }
-  if (m.k === "you") { myId = m.id; token = m.token; tries = 0; again(false); if (!alone) seat.set({ code, token }); return; }
+  if (m.k === "you") { if (m.first) mineToSet = true; myId = m.id; token = m.token; tries = 0; again(false); if (!alone) seat.set({ code, token }); return; }
   if (m.k === "room") {
     room = { members: m.members, host: m.host, o: m.o, phase: m.phase };
     if (mineToSet && isHost()) { mineToSet = false; send({ k: "opt", o: favourites() }); return; }
@@ -155,9 +165,9 @@ function roomScreen() {
   const stage = `<fieldset><legend>${T.stage}</legend><div class="stages">${Array.from({ length: STAGES }, (_, i) => `<label class="${i > saved.furthest ? "locked" : ""}"><input type="radio" name="stage" value="${i}" ${i === o.stage ? "checked" : ""} ${i > saved.furthest || !boss ? "disabled" : ""}><span><b>${i + 1}</b>${T.stages[i % 3]}</span></label>`).join("")}</div></fieldset>`;
   const picks = `<fieldset><legend>${T.mode}</legend>${seg("mode", Object.entries(T.modes), o.mode, !boss)}</fieldset>${o.mode === "coop" ? stage : `<fieldset><legend>${T.win}</legend>${seg("rule", [["bases", T.rules.bases], ["last", T.rules.last], ["kills", T.rules.kills]], o.rule, !boss)}</fieldset>`}<p class="dim about">${about(o)}</p>
     <fieldset><legend>${T.view}</legend>${seg("big", [["0", T.whole], ["1", T.follow]], o.big ? "1" : "0", !boss)}</fieldset>${o.mode === "ffa" && !alone && members.length < 3 ? `<fieldset><legend>${T.fill}</legend>${seg("fill", [["1", T.fillOn], ["0", T.fillOff]], o.fill ? "1" : "0", !boss)}</fieldset>` : ""}`;
-  const url = `${location.origin}/#${code}`;
+  const own = isOurs(code), url = `${location.origin}/#${own ? "r." : ""}${code}`;
   $("room").innerHTML = `<header><button class="alt small" id="out">${T.back}</button><h2>${alone ? T.solo : T.room}</h2><button class="alt small" id="prefs">${T.settings}</button></header><div class="scroll pad">
-    ${alone ? "" : `<div class="invite"><div class="qr">${qr(url)}</div><div><small class="dim">${T.scan}</small><strong id="codeNow">${code}</strong><button class="alt small" id="copy">${T.copy}</button></div></div><ul class="people">${members.map(person).join("")}${blanks}</ul>${o.mode === "duo" ? `<button class="alt" id="swap">${T.swap}</button>` : ""}`}
+    ${alone ? "" : `<div class="invite"><div class="qr">${qr(url)}</div><div><small class="dim">${own ? T.scanOurs : T.scan}</small>${own ? `<strong class="ours">${T.ours}</strong>` : `<strong id="codeNow">${code}</strong>`}<button class="alt small" id="copy">${T.copy}</button></div></div><ul class="people">${members.map(person).join("")}${blanks}</ul>${o.mode === "duo" ? `<button class="alt" id="swap">${T.swap}</button>` : ""}`}
     ${phase === "play" && !match ? `<p class="note">${T.nextOne}</p>` : ""}${boss ? "" : `<p class="dim">${T.hostPicks(hostName)}</p>`}${picks}
     <fieldset><legend>${T.yourColour}</legend>${swatches(mine?.color ?? saved.color, members.filter((m) => m.id !== myId).map((m) => m.color))}</fieldset></div>
     <div class="foot">${boss ? `<button class="big" id="start">${alone ? T.play : T.start}</button>` : `<button class="big ${mine?.ready ? "second" : ""}" id="ready">${mine?.ready ? T.waitHost(hostName) : T.imReady}</button>`}</div>`;
@@ -298,13 +308,32 @@ $("upright").textContent = T.upright; $("hintSteer").textContent = T.hintSteer; 
 requestAnimationFrame(frame);
 
 /* ----- Arriving ----- */
+/** #r.<room> is a guest. #r.<room>.<number>.<name> is somebody from the group, who goes straight in. */
+function arriveOurs(): boolean {
+  if (!location.hash.startsWith("#r.")) return false;
+  const [, c, num, raw = ""] = /^#r\.([0-9a-f]{24})(?:\.(\d{1,9})(?:\.(.*))?)?$/.exec(location.hash) ?? [], old = seat.get(), m = num === undefined ? null : Number(num);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!c) { home(T.why.link); return true; }
+  // Already there: as the same person, or through the room's own QR code or copied link.
+  const same = ours?.code === c && (m === null || ours.m === m);
+  if (same && link && code === c) return true;
+  if (same && m === null && old?.code === c) { arrive(); return true; }
+  let name = raw; try { name = decodeURIComponent(raw); } catch { /* use it as it is */ }
+  name = name.trim() && cleanName(name);
+  leave(false); setOurs({ code: c, m, name });
+  // Nobody has to type a name twice, but a name typed here before is left alone.
+  if (name && !saved.name) { saved.name = name; saved.color = m! % 6; save(); }
+  if (name) { toast(T.connecting); join(c); } else { wanted = c; profile(); }
+  return true;
+}
 function arrive() {
+  if (arriveOurs()) return;
   const c = cleanCode(location.hash.slice(1)), old = seat.get();
   if (old && (!c || c === old.code)) { code = old.code; token = old.token; tries = 0; alone = false; show("home"); again(true); connect(); return; }
   if (c.length === 4) { history.replaceState(null, "", location.pathname + location.search); if (!saved.name) { wanted = c; profile(); } else join(c); return; }
   home();
 }
-addEventListener("hashchange", () => { if (cleanCode(location.hash.slice(1)).length === 4) arrive(); });
+addEventListener("hashchange", () => { if (location.hash.startsWith("#r.") || cleanCode(location.hash.slice(1)).length === 4) arrive(); });
 arrive();
 /** For the tests and for playing about in the console. */
 Object.assign(window, { teatime: { get match() { return match; }, get room() { return room; }, get link() { return link; }, saved, drop: () => link?.cut?.(), DT } });
